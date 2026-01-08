@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mijn Camera App</title>
+  <style>
+    body { font-family: system-ui, Arial; margin: 16px; }
+    video { width: 100%; max-width: 520px; border-radius: 16px; background: #000; }
+    button { padding: 12px 16px; border-radius: 12px; border: 0; font-size: 16px; }
+    .row { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+    select { padding: 10px; border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <h2>📷 Mijn Camera</h2>
+
+  <video id="preview" playsinline autoplay muted></video>
+
+  <div class="row">
+    <button id="start">Start camera</button>
+    <button id="switch">Switch (front/back)</button>
+  </div>
+
+  <p id="msg"></p>
+
+  <script>
+    const video = document.getElementById("preview");
+    const msg = document.getElementById("msg");
+    const startBtn = document.getElementById("start");
+    const switchBtn = document.getElementById("switch");
+
+    let stream = null;
+    let useFront = false; // start with back camera on phones
+
+    async function startCamera() {
+      try {
+        msg.textContent = "";
+        if (stream) {
+          stream.getTracks().forEach(t => t.stop());
+          stream = null;
+        }
+
+        // iPhone/Safari: playsinline is important (no fullscreen)
+        const constraints = {
+          audio: false,
+          video: {
+            facingMode: useFront ? "user" : "environment"
+          }
+        };
+
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+        video.srcObject = stream;
+
+      } catch (e) {
+        msg.textContent =
+          "Camera kon niet starten. Check: HTTPS + toestemming + Safari settings. Fout: " + e.message;
+      }
+    }
+
+    startBtn.addEventListener("click", startCamera);
+
+    switchBtn.addEventListener("click", async () => {
+      useFront = !useFront;
+      await startCamera();
+    });
+
+    // Auto-start when page loads (iPhone often requires user click; we try anyway)
+    window.addEventListener("load", () => {
+      // try start; if blocked, user presses Start
+      startCamera();
+    });
+  </script>
+</body>
+</html>
